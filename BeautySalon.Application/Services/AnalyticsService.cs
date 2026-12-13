@@ -58,12 +58,29 @@ public sealed class AnalyticsService(
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
         var dayEnd = dayStart.AddDays(1);
 
-        var windows = await appointments.GetFreeWindowsAsync(specialistId, dayStart, dayEnd, cancellationToken);
-        return windows.Select(window => new FreeWindowResponse
+        var schedule = await appointments.GetScheduleAsync(specialistId, dayStart, dayEnd, cancellationToken);
+        if (schedule.Count < 2)
         {
-            Start = window.Start,
-            End = window.End
-        }).ToList();
+            return [];
+        }
+
+        var windows = new List<FreeWindowResponse>();
+        var occupiedUntil = schedule[0].End;
+
+        foreach (var interval in schedule.Skip(1))
+        {
+            if (interval.Start > occupiedUntil)
+            {
+                windows.Add(new FreeWindowResponse { Start = occupiedUntil, End = interval.Start });
+            }
+
+            if (interval.End > occupiedUntil)
+            {
+                occupiedUntil = interval.End;
+            }
+        }
+
+        return windows;
     }
 
     /// <summary>

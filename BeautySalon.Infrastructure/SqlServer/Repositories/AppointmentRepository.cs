@@ -118,30 +118,19 @@ public sealed class AppointmentRepository(SalonDbContext context)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ScheduleWindow>> GetFreeWindowsAsync(
+    public async Task<IReadOnlyList<ScheduleWindow>> GetScheduleAsync(
         int specialistId, DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
-        // Текущее занятое время учитывает все предыдущие записи специалиста за период
-        return await Context.Database.SqlQuery<ScheduleWindow>(
-            $"""
-            WITH Schedule AS (
-                SELECT a.Id, a.AppointmentDateTime AS StartsAt,
-                    DATEADD(minute, s.DurationMinutes, a.AppointmentDateTime) AS EndsAt
-                FROM Appointments AS a
-                JOIN Services AS s ON s.Id = a.ServiceId
-                WHERE a.SpecialistId = {specialistId} AND a.AppointmentDateTime < {to}
-                    AND DATEADD(minute, s.DurationMinutes, a.AppointmentDateTime) > {from}
-            ),
-            Boundaries AS (
-                SELECT MAX(EndsAt) OVER (ORDER BY StartsAt, Id ROWS UNBOUNDED PRECEDING) AS OccupiedUntil,
-                    LEAD(StartsAt) OVER (ORDER BY StartsAt, Id) AS NextStart
-                FROM Schedule
-            )
-            SELECT OccupiedUntil AS [Start], NextStart AS [End]
-            FROM Boundaries
-            WHERE NextStart > OccupiedUntil
-            ORDER BY OccupiedUntil
-            """).ToListAsync(cancellationToken);
+        return await Entities
+            .Where(item => EF.Property<int>(item, "SpecialistId") == specialistId &&
+                item.AppointmentDateTime < to &&
+                item.AppointmentDateTime.AddMinutes(item.Service.DurationMinutes) > from)
+            .OrderBy(item => item.AppointmentDateTime)
+            .ThenBy(item => item.Id)
+            .Select(item => new ScheduleWindow(
+                item.AppointmentDateTime,
+                item.AppointmentDateTime.AddMinutes(item.Service.DurationMinutes)))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<ServicePopularity>> GetPopularServicesAsync(
@@ -158,24 +147,26 @@ public sealed class AppointmentRepository(SalonDbContext context)
 
     public Task<int> CountRepeatAppointmentsAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
     {
-        return Entities.CountAsync(item =>
-            item.AppointmentDateTime >= from && item.AppointmentDateTime < to &&
-            Entities.Any(earlier =>
-                EF.Property<int>(earlier, "CustomerId") == EF.Property<int>(item, "CustomerId") &&
-                (earlier.AppointmentDateTime < item.AppointmentDateTime ||
-                 (earlier.AppointmentDateTime == item.AppointmentDateTime && earlier.Id < item.Id))),
-            cancellationToken);
+        // Первый визит вычитается только если он входит в отчётный период
+        return Entities
+            .Where(item => item.AppointmentDateTime < to)
+            .GroupBy(item => EF.Property<int>(item, "CustomerId"))
+            .Select(group => group.Count(item => item.AppointmentDateTime >= from)
+                - (group.Min(item => item.AppointmentDateTime) >= from ? 1 : 0))
+            .SumAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<Customer>> GetCustomersWithMultipleSpecialistsAsync(
         CancellationToken cancellationToken = default)
     {
+        var customerIds = Entities
+            .GroupBy(item => EF.Property<int>(item, "CustomerId"))
+            .Where(group => group.Min(item => EF.Property<int>(item, "SpecialistId"))
+                != group.Max(item => EF.Property<int>(item, "SpecialistId")))
+            .Select(group => group.Key);
+
         return await Context.Customers.AsNoTracking()
-            .Where(customer => Entities
-                .Where(item => EF.Property<int>(item, "CustomerId") == customer.Id)
-                .Select(item => EF.Property<int>(item, "SpecialistId"))
-                .Distinct()
-                .Count() > 1)
+            .Where(customer => customerIds.Contains(customer.Id))
             .OrderBy(customer => customer.DateOfBirth)
             .ThenBy(customer => customer.Id)
             .ToListAsync(cancellationToken);

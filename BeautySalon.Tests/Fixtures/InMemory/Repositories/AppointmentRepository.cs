@@ -215,33 +215,17 @@ public sealed class AppointmentRepository(SalonStorage storage)
         return Task.FromResult(GetByService(serviceId));
     }
 
-    Task<IReadOnlyList<ScheduleWindow>> IAppointmentRepository.GetFreeWindowsAsync(
+    Task<IReadOnlyList<ScheduleWindow>> IAppointmentRepository.GetScheduleAsync(
         int specialistId, DateTime from, DateTime to, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var schedule = GetSchedule(specialistId, from, to);
-        var windows = new List<ScheduleWindow>();
+        var schedule = GetSchedule(specialistId, from, to)
+            .Select(item => new ScheduleWindow(
+                item.AppointmentDateTime,
+                item.AppointmentDateTime.AddMinutes(item.Service.DurationMinutes)))
+            .ToList();
 
-        if (schedule.Count > 0)
-        {
-            var occupiedUntil = schedule[0].AppointmentDateTime.AddMinutes(schedule[0].Service.DurationMinutes);
-            foreach (var appointment in schedule.Skip(1))
-            {
-                var start = appointment.AppointmentDateTime;
-                var end = start.AddMinutes(appointment.Service.DurationMinutes);
-                if (start > occupiedUntil)
-                {
-                    windows.Add(new ScheduleWindow(occupiedUntil, start));
-                }
-
-                if (end > occupiedUntil)
-                {
-                    occupiedUntil = end;
-                }
-            }
-        }
-
-        return Task.FromResult<IReadOnlyList<ScheduleWindow>>(windows);
+        return Task.FromResult<IReadOnlyList<ScheduleWindow>>(schedule);
     }
 
     Task<IReadOnlyList<ServicePopularity>> IAppointmentRepository.GetPopularServicesAsync(int limit, CancellationToken cancellationToken)

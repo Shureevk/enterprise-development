@@ -33,9 +33,9 @@ public interface IAppointmentRepository : IRepository<Appointment>
     Task<IReadOnlyList<Appointment>> GetByServiceAsync(int serviceId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Найти свободные промежутки между записями специалиста
+    /// Получить занятые интервалы специалиста в порядке начала
     /// </summary>
-    Task<IReadOnlyList<ScheduleWindow>> GetFreeWindowsAsync(int specialistId, DateTime from, DateTime to, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ScheduleWindow>> GetScheduleAsync(int specialistId, DateTime from, DateTime to, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Получить самые популярные услуги по количеству записей
