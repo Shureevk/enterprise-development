@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BeautySalon.Contracts.Interfaces;
 using BeautySalon.Contracts.Specialists;
 using BeautySalon.Contracts.Appointments;
@@ -22,9 +23,10 @@ public sealed class SpecialistsController(
     /// <param name="id">Идентификатор объекта</param>
     /// <param name="cancellationToken">Токен отмены запроса</param>
     [HttpGet("{id:int}/appointments")]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(IReadOnlyList<AppointmentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<IReadOnlyList<AppointmentResponse>>> GetAppointments(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<AppointmentResponse>>> GetAppointments([Range(1, int.MaxValue)] int id, CancellationToken cancellationToken)
     {
         return Ok(await appointments.GetBySpecialistAsync(id, cancellationToken));
     }

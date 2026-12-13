@@ -31,10 +31,7 @@ public abstract class SqlRepository<TEntity>(SalonDbContext context) : IReposito
 
     public virtual async Task<bool> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
-        if (entity.Id <= 0)
-        {
-            return false;
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(entity.Id);
 
         Entities.Update(entity);
         return await SaveAsync(cancellationToken);

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BeautySalon.Contracts.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,9 +31,10 @@ public abstract class CrudController<TRequest, TResponse>(
     /// <param name="cancellationToken">Токен отмены запроса</param>
     [EndpointSummary("Получить объект по идентификатору")]
     [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<TResponse>> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<TResponse>> GetById([Range(1, int.MaxValue)] int id, CancellationToken cancellationToken)
     {
         return Ok(await service.GetByIdAsync(id, cancellationToken));
     }
@@ -65,7 +67,7 @@ public abstract class CrudController<TRequest, TResponse>(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Update(int id, TRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update([Range(1, int.MaxValue)] int id, TRequest request, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, request, cancellationToken);
         return NoContent();
@@ -78,10 +80,11 @@ public abstract class CrudController<TRequest, TResponse>(
     /// <param name="cancellationToken">Токен отмены запроса</param>
     [EndpointSummary("Удалить объект")]
     [HttpDelete("{id:int}")]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([Range(1, int.MaxValue)] int id, CancellationToken cancellationToken)
     {
         await service.DeleteAsync(id, cancellationToken);
         return NoContent();

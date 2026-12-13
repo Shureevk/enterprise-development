@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BeautySalon.Contracts.Interfaces;
 using BeautySalon.Contracts.Analytics;
 using BeautySalon.Contracts.Customers;
@@ -36,7 +37,7 @@ public sealed class AnalyticsController(IAnalyticsService service) : ControllerB
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<FreeWindowResponse>>> GetFreeWindows(
-        int specialistId, [FromQuery] DateOnly date, CancellationToken cancellationToken)
+        [Range(1, int.MaxValue)] int specialistId, [FromQuery] DateOnly date, CancellationToken cancellationToken)
     {
         return Ok(await service.GetFreeWindowsAsync(specialistId, date, cancellationToken));
     }
