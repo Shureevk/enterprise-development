@@ -10,25 +10,24 @@ public sealed class ServiceRepository(SalonDbContext context)
     public override async Task<bool> UpdateAsync(
         Service entity, CancellationToken cancellationToken = default)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(entity.Id);
+
         await using var transaction = await Context.LockScheduleAsync(cancellationToken);
-
-        var duration = await ReadQuery.Where(item => item.Id == entity.Id)
-            .Select(item => (int?)item.DurationMinutes)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        if (duration is null)
+        var current = await Entities.FindAsync([entity.Id], cancellationToken);
+        if (current is null)
         {
             return false;
         }
 
-        if (duration != entity.DurationMinutes &&
+        if (current.DurationMinutes != entity.DurationMinutes &&
             await Context.Appointments.AnyAsync(item => EF.Property<int>(item, "ServiceId") == entity.Id, cancellationToken))
         {
             throw new InvalidOperationException("Нельзя менять длительность услуги с существующими записями");
         }
 
-        var updated = await base.UpdateAsync(entity, cancellationToken);
+        Context.Entry(current).CurrentValues.SetValues(entity);
+        await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return updated;
+        return true;
     }
 }

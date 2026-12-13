@@ -33,8 +33,15 @@ public abstract class SqlRepository<TEntity>(SalonDbContext context) : IReposito
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(entity.Id);
 
-        Entities.Update(entity);
-        return await SaveAsync(cancellationToken);
+        var current = await Entities.FindAsync([entity.Id], cancellationToken);
+        if (current is null)
+        {
+            return false;
+        }
+
+        Context.Entry(current).CurrentValues.SetValues(entity);
+        await SaveAsync(cancellationToken);
+        return true;
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -46,19 +53,15 @@ public abstract class SqlRepository<TEntity>(SalonDbContext context) : IReposito
         }
 
         Entities.Remove(entity);
-        return await SaveAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
+        return true;
     }
 
-    protected async Task<bool> SaveAsync(CancellationToken cancellationToken)
+    protected async Task SaveAsync(CancellationToken cancellationToken)
     {
         try
         {
             await Context.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return false;
         }
         catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
         {

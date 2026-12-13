@@ -47,9 +47,9 @@ public sealed class AppointmentRepository(SalonDbContext context)
         current.Specialist = entity.Specialist;
         current.Service = entity.Service;
 
-        var updated = await SaveAsync(cancellationToken);
+        await SaveAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return updated;
+        return true;
     }
 
     private async Task<Appointment> ResolveAsync(
