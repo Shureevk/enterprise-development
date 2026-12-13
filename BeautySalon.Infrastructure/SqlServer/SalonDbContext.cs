@@ -25,7 +25,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options) : D
         ConfigurePerson(specialist);
         specialist.Property(item => item.PassportNumber).HasMaxLength(20).UseCollation("Latin1_General_100_CI_AS");
         specialist.Property(item => item.Specialization).HasMaxLength(100);
-        specialist.HasIndex(item => item.PassportNumber).IsUnique().HasFilter("[PassportNumber] IS NOT NULL");
+        specialist.HasIndex(item => item.PassportNumber).IsUnique();
         specialist.HasData(BeautySalonData.Specialists);
 
         var service = modelBuilder.Entity<Service>();

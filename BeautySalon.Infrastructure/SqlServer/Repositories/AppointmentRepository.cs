@@ -23,33 +23,36 @@ public sealed class AppointmentRepository(SalonDbContext context)
         return UpdateAsync(entity.Id, ToDetails(entity), cancellationToken);
     }
 
-    public async Task<Appointment> AddAsync(AppointmentDetails details, CancellationToken cancellationToken = default)
+    public Task<Appointment> AddAsync(AppointmentDetails details, CancellationToken cancellationToken = default)
     {
-        await using var transaction = await Context.LockScheduleAsync(cancellationToken);
-        var entity = await ResolveAsync(details, 0, cancellationToken);
-        await base.AddAsync(entity, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return entity;
+        return Context.SaveScheduleChangeAsync(async () =>
+        {
+            var entity = await ResolveAsync(details, 0, cancellationToken);
+            return await base.AddAsync(entity, cancellationToken);
+        }, cancellationToken);
     }
 
-    public async Task<bool> UpdateAsync(int id, AppointmentDetails details, CancellationToken cancellationToken = default)
+    public Task<bool> UpdateAsync(int id, AppointmentDetails details, CancellationToken cancellationToken = default)
     {
-        await using var transaction = await Context.LockScheduleAsync(cancellationToken);
-        var current = await Entities.FindAsync([id], cancellationToken);
-        if (current is null)
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
+
+        return Context.SaveScheduleChangeAsync(async () =>
         {
-            return false;
-        }
+            var current = await Entities.FindAsync([id], cancellationToken);
+            if (current is null)
+            {
+                return false;
+            }
 
-        var entity = await ResolveAsync(details, id, cancellationToken);
-        Context.Entry(current).CurrentValues.SetValues(entity);
-        current.Customer = entity.Customer;
-        current.Specialist = entity.Specialist;
-        current.Service = entity.Service;
+            var entity = await ResolveAsync(details, id, cancellationToken);
+            Context.Entry(current).CurrentValues.SetValues(entity);
+            current.Customer = entity.Customer;
+            current.Specialist = entity.Specialist;
+            current.Service = entity.Service;
 
-        await SaveAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return true;
+            await SaveAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
     }
 
     private async Task<Appointment> ResolveAsync(
