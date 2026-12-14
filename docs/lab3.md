@@ -34,4 +34,4 @@ dotnet ef migrations list --no-connect --project BeautySalon.Infrastructure --st
 
 Чтобы проверить API на уже работающем SQL Server без Aspire, задай переменную окружения `ConnectionStrings__salondb` со строкой подключения и запусти `dotnet run --project BeautySalon.Api`. На Windows для локальной проверки можно использовать SQL Server LocalDB.
 
-Для воспроизведения примера закреплена версия Aspire 13.5.4 из ветки 13.5, указанной в задании. Панель Aspire предназначена для локального запуска.
+AppHost использует Aspire 13.6.5, в котором исправлена уязвимость GHSA-f7vh-h5g3-7jrh. Панель Aspire предназначена для локального запуска.
