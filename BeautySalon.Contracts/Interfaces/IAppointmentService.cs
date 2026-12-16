@@ -8,6 +8,11 @@ namespace BeautySalon.Contracts.Interfaces;
 public interface IAppointmentService : ICrudService<SaveAppointmentRequest, AppointmentResponse>
 {
     /// <summary>
+    /// Сохранить запись и вернуть false при повторе
+    /// </summary>
+    Task<bool> ImportAsync(GeneratedAppointment message, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Получить записи посетителя
     /// </summary>
     /// <param name="id">Идентификатор посетителя</param>

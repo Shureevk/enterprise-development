@@ -13,6 +13,11 @@ public interface IAppointmentRepository : IRepository<Appointment>
     Task<Appointment> AddAsync(AppointmentDetails details, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Сохранить запись вместе с ID сообщения
+    /// </summary>
+    Task<bool> AddGeneratedAsync(Guid messageId, AppointmentDetails details, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Обновить запись по идентификаторам связанных сущностей
     /// </summary>
     Task<bool> UpdateAsync(int id, AppointmentDetails details, CancellationToken cancellationToken = default);

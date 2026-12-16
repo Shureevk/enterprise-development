@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BeautySalon.Contracts.Interfaces;
 using BeautySalon.Contracts.Appointments;
 using BeautySalon.Domain.Entities;
@@ -43,6 +44,18 @@ public sealed class AppointmentService(
     public async Task<AppointmentResponse> CreateAsync(SaveAppointmentRequest request, CancellationToken cancellationToken = default)
     {
         return ToResponse(await appointments.AddAsync(ToDetails(request), cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public Task<bool> ImportAsync(GeneratedAppointment message, CancellationToken cancellationToken = default)
+    {
+        if (message.MessageId == Guid.Empty || message.Appointment is null)
+        {
+            throw new ValidationException("Сообщение должно содержать идентификатор и данные записи");
+        }
+
+        Validator.ValidateObject(message.Appointment, new ValidationContext(message.Appointment), validateAllProperties: true);
+        return appointments.AddGeneratedAsync(message.MessageId, ToDetails(message.Appointment), cancellationToken);
     }
 
     /// <summary>

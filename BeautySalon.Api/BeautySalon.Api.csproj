@@ -13,5 +13,6 @@
     <ProjectReference Include="..\BeautySalon.Application\BeautySalon.Application.csproj" />
     <ProjectReference Include="..\BeautySalon.Contracts\BeautySalon.Contracts.csproj" />
     <ProjectReference Include="..\BeautySalon.Infrastructure\BeautySalon.Infrastructure.csproj" />
+    <ProjectReference Include="..\BeautySalon.Infrastructure.Nats\BeautySalon.Infrastructure.Nats.csproj" />
   </ItemGroup>
 </Project>

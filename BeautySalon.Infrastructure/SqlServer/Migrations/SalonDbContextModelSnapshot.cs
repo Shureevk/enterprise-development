@@ -17,7 +17,7 @@ namespace BeautySalon.Infrastructure.SqlServer.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -805,6 +805,16 @@ namespace BeautySalon.Infrastructure.SqlServer.Migrations
                             Name = "Укладка",
                             Price = 2000m
                         });
+                });
+
+            modelBuilder.Entity("BeautySalon.Infrastructure.SqlServer.ProcessedAppointmentMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProcessedAppointmentMessages", (string)null);
                 });
 
             modelBuilder.Entity("BeautySalon.Domain.Entities.Appointment", b =>

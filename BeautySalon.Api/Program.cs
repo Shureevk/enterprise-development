@@ -3,6 +3,7 @@ using Scalar.AspNetCore;
 using BeautySalon.Api.ErrorHandling;
 using BeautySalon.Application.Services;
 using BeautySalon.Domain.Repositories;
+using BeautySalon.Infrastructure.Nats;
 using BeautySalon.Infrastructure.SqlServer;
 using BeautySalon.Infrastructure.SqlServer.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,12 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddHealthChecks();
+
+if (builder.Configuration.GetConnectionString("nats") is not null)
+{
+    builder.AddGeneratedAppointmentConsumer();
+}
 
 var connectionString = builder.Configuration.GetConnectionString("salondb")
     ?? throw new InvalidOperationException("Задайте строку подключения к salondb");
@@ -47,5 +54,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();

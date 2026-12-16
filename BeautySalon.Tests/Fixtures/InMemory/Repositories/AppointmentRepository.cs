@@ -191,6 +191,22 @@ public sealed class AppointmentRepository(SalonStorage storage)
         return Task.FromResult(Add(details));
     }
 
+    public Task<bool> AddGeneratedAsync(Guid messageId, AppointmentDetails details, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (Storage.SyncRoot)
+        {
+            if (Storage.ProcessedAppointmentMessages.Contains(messageId))
+            {
+                return Task.FromResult(false);
+            }
+
+            Add(details);
+            Storage.ProcessedAppointmentMessages.Add(messageId);
+            return Task.FromResult(true);
+        }
+    }
+
     Task<bool> IAppointmentRepository.UpdateAsync(int id, AppointmentDetails details, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

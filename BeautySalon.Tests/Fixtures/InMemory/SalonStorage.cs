@@ -14,6 +14,7 @@ public sealed class SalonStorage
     internal List<BeautySpecialist> Specialists { get; }
     internal List<Service> Services { get; }
     internal List<Appointment> Appointments { get; }
+    internal HashSet<Guid> ProcessedAppointmentMessages { get; } = [];
 
     private readonly Dictionary<Type, int> nextIds = new();
 

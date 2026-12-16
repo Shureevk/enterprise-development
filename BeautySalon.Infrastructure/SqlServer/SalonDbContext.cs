@@ -10,6 +10,7 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options) : D
     public DbSet<BeautySpecialist> Specialists => Set<BeautySpecialist>();
     public DbSet<Service> Services => Set<Service>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
+    internal DbSet<ProcessedAppointmentMessage> ProcessedAppointmentMessages => Set<ProcessedAppointmentMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,6 +54,11 @@ public sealed class SalonDbContext(DbContextOptions<SalonDbContext> options) : D
             item.AppointmentDateTime,
             item.IsRegularCustomer
         }));
+
+        var processedMessage = modelBuilder.Entity<ProcessedAppointmentMessage>();
+        processedMessage.ToTable("ProcessedAppointmentMessages");
+        processedMessage.HasKey(item => item.Id);
+        processedMessage.Property(item => item.Id).ValueGeneratedNever();
     }
 
     private static void ConfigurePerson<TPerson>(EntityTypeBuilder<TPerson> person) where TPerson : Person

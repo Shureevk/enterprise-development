@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BeautySalon.Application.Services;
 using BeautySalon.Contracts.Appointments;
 using BeautySalon.Tests.Fixtures.InMemory;
@@ -31,6 +32,55 @@ public class AppointmentServiceTests
             AppointmentDateTime = start,
             IsRegularCustomer = false
         };
+    }
+
+    /// <summary>
+    /// Повтор не возвращает удалённую запись
+    /// </summary>
+    [Fact]
+    public async Task RepeatedGeneratedMessageDoesNotRecreateAppointment()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var service = CreateService();
+        var start = new DateTime(2035, 1, 15, 10, 0, 0);
+        var message = new GeneratedAppointment(Guid.NewGuid(), CreateRequest(start));
+
+        Assert.True(await service.ImportAsync(message, cancellationToken));
+        Assert.False(await service.ImportAsync(message, cancellationToken));
+
+        var saved = Assert.Single(await service.GetAllAsync(cancellationToken), item => item.AppointmentDateTime == start);
+        await service.DeleteAsync(saved.Id, cancellationToken);
+
+        Assert.False(await service.ImportAsync(message, cancellationToken));
+        Assert.DoesNotContain(await service.GetAllAsync(cancellationToken), item => item.AppointmentDateTime == start);
+    }
+
+    /// <summary>
+    /// После ошибки запись можно сохранить повторно
+    /// </summary>
+    [Fact]
+    public async Task FailedGeneratedMessageCanBeProcessedAgain()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var service = CreateService();
+        var start = new DateTime(2035, 1, 15, 10, 0, 0);
+        var message = new GeneratedAppointment(Guid.NewGuid(), CreateRequest(start, customerId: int.MaxValue));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.ImportAsync(message, cancellationToken));
+        Assert.True(await service.ImportAsync(message with { Appointment = CreateRequest(start) }, cancellationToken));
+    }
+
+    /// <summary>
+    /// Сообщение без данных отклоняется
+    /// </summary>
+    [Fact]
+    public async Task GeneratedMessageWithoutAppointmentFieldsIsRejected()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var service = CreateService();
+        var message = new GeneratedAppointment(Guid.NewGuid(), new SaveAppointmentRequest());
+
+        await Assert.ThrowsAsync<ValidationException>(() => service.ImportAsync(message, cancellationToken));
     }
 
     /// <summary>

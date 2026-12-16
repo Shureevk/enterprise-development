@@ -32,6 +32,22 @@ public sealed class AppointmentRepository(SalonDbContext context)
         }, cancellationToken);
     }
 
+    public Task<bool> AddGeneratedAsync(Guid messageId, AppointmentDetails details, CancellationToken cancellationToken = default)
+    {
+        return Context.SaveScheduleChangeAsync(async () =>
+        {
+            if (await Context.ProcessedAppointmentMessages.FindAsync([messageId], cancellationToken) is not null)
+            {
+                return false;
+            }
+
+            var entity = await ResolveAsync(details, 0, cancellationToken);
+            Context.ProcessedAppointmentMessages.Add(new ProcessedAppointmentMessage { Id = messageId });
+            await base.AddAsync(entity, cancellationToken);
+            return true;
+        }, cancellationToken);
+    }
+
     public Task<bool> UpdateAsync(int id, AppointmentDetails details, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(id);
@@ -83,7 +99,7 @@ public sealed class AppointmentRepository(SalonDbContext context)
 
         if (hasConflict)
         {
-            throw new InvalidOperationException("Посетитель или специалист занят в выбранное время");
+            throw new AppointmentConflictException();
         }
 
         return new Appointment
